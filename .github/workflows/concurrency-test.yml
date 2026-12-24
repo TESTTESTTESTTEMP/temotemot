@@ -1,0 +1,42 @@
+name: Concurrency Test (500)
+
+on:
+  workflow_dispatch:
+    inputs:
+      per_batch:
+        description: "Jobs per batch (2 batches total, max 250)"
+        default: "250"
+      hold_seconds:
+        description: "Seconds each worker stays alive"
+        default: "90"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.gen.outputs.matrix }}
+    steps:
+      - id: gen
+        run: |
+          N="${{ inputs.per_batch }}"
+          echo "matrix=$(jq -nc --argjson n "$N" '[range($n)]')" >> "$GITHUB_OUTPUT"
+
+  batch-1:
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJson(needs.setup.outputs.matrix) }}
+    steps:
+      - run: sleep ${{ inputs.hold_seconds }}
+
+  batch-2:
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJson(needs.setup.outputs.matrix) }}
+    steps:
+      - run: sleep ${{ inputs.hold_seconds }}
